@@ -27,7 +27,8 @@ const shareTags = {
 const localApi = {
   name: 'plexo-local-api',
   apply: 'serve',
-  configureServer(server) {
+  async configureServer(server) {
+    await import('./scripts/dns-fallback.mjs') // some home routers refuse to look up Neon's address
     const env = loadEnv(server.config.mode, process.cwd(), '')
     if (env.DATABASE_URL && !process.env.DATABASE_URL) process.env.DATABASE_URL = env.DATABASE_URL
     server.middlewares.use('/api/join-waitlist', async (req, res) => {
