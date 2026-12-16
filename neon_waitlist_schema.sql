@@ -30,3 +30,29 @@ SELECT
     COUNT(*) FILTER (WHERE occupation = 'Working Individual') AS working_count,
     COUNT(*) FILTER (WHERE occupation = 'Other') AS other_count
 FROM public.waitlist;
+
+-- ==============================================================================
+-- Gap-free queue numbers: when anyone is deleted, everyone is renumbered 1, 2, 3...
+-- in sign-up order, and the next sign-up continues straight after the last person.
+-- ==============================================================================
+CREATE OR REPLACE FUNCTION public.renumber_waitlist() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE total bigint;
+BEGIN
+  WITH ranked AS (
+    SELECT id, row_number() OVER (ORDER BY created_at, id) AS rn FROM public.waitlist
+  )
+  UPDATE public.waitlist w SET waitlist_number = r.rn
+  FROM ranked r WHERE w.id = r.id AND w.waitlist_number IS DISTINCT FROM r.rn;
+  SELECT count(*) INTO total FROM public.waitlist;
+  IF total > 0 THEN
+    PERFORM setval(pg_get_serial_sequence('public.waitlist', 'waitlist_number'), total, true);
+  ELSE
+    PERFORM setval(pg_get_serial_sequence('public.waitlist', 'waitlist_number'), 1, false);
+  END IF;
+  RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS waitlist_renumber_after_delete ON public.waitlist;
+CREATE TRIGGER waitlist_renumber_after_delete AFTER DELETE ON public.waitlist
+  FOR EACH STATEMENT EXECUTE FUNCTION public.renumber_waitlist();
