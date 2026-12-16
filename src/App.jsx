@@ -19,9 +19,10 @@ export default function App() {
   // Smooth scrolling for the whole page; recalculate scroll positions once fonts/images settle.
   useEffect(() => {
     startSmoothScroll();
-    const refresh = () => ScrollTrigger.refresh();
-    window.addEventListener('load', refresh);
-    document.fonts?.ready.then(refresh);
+    // One recalculation once the page and its fonts have both settled (it's a heavy step, so not twice).
+    const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
+    let alive = true;
+    Promise.all([loaded, document.fonts?.ready]).then(() => { if (alive) requestAnimationFrame(() => ScrollTrigger.refresh()); });
 
     // If the page's height changes later (late images, a section updating), the pinned sections'
     // scroll positions go stale and transitions fire at the wrong moment (e.g. the white curve
@@ -36,7 +37,7 @@ export default function App() {
       t = setTimeout(() => { lastH = main.offsetHeight; ScrollTrigger.refresh(); lastH = main.offsetHeight; }, 200);
     });
     if (main) ro.observe(main);
-    return () => { window.removeEventListener('load', refresh); ro.disconnect(); clearTimeout(t); };
+    return () => { alive = false; ro.disconnect(); clearTimeout(t); };
   }, []);
 
   // Don't scroll the page behind the waitlist form.

@@ -27,7 +27,7 @@ export function PixelFlow({ className = '' }) {
     let W = 0, H = 0, pts = [], start = 0, running = false, raf = 0, rz = 0;
 
     function size() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2); // dots are soft; full retina isn't needed
       W = host.clientWidth; H = host.clientHeight;
       if (!W || !H) return false;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -36,7 +36,7 @@ export function PixelFlow({ className = '' }) {
 
     function setup() {
       if (!size()) return;
-      const count = Math.min(Math.round((W * H) / (mobile ? 2600 : 2200)), mobile ? 320 : 480);
+      const count = Math.min(Math.round((W * H) / (mobile ? 3400 : 2200)), mobile ? 220 : 480);
       pts = Array.from({ length: count }, () => {
         const x = Math.random() * W, y = Math.random() * H;
         return {
@@ -101,9 +101,15 @@ export function PixelFlow({ className = '' }) {
     };
     const pause = () => { running = false; cancelAnimationFrame(raf); };
 
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? play() : pause()));
+    // Don't compete with the page's first paint: begin once the page has loaded and the browser is idle.
+    let ready = false, visible = false, idleId = 0;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (!ready) return; visible ? play() : pause(); });
     io.observe(host);
-    const onVis = () => (document.hidden ? pause() : play());
+    const begin = () => { ready = true; start = performance.now(); if (visible) play(); };
+    const whenIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+    const onLoaded = () => { idleId = whenIdle(begin, { timeout: 800 }); };
+    if (document.readyState === 'complete') onLoaded(); else window.addEventListener('load', onLoaded, { once: true });
+    const onVis = () => (document.hidden ? pause() : ready && visible && play());
     document.addEventListener('visibilitychange', onVis);
 
     const onMove = (e) => {
@@ -137,6 +143,8 @@ export function PixelFlow({ className = '' }) {
     setup();
     return () => {
       pause(); io.disconnect();
+      window.removeEventListener('load', onLoaded);
+      (window.cancelIdleCallback || clearTimeout)(idleId);
       document.removeEventListener('visibilitychange', onVis);
       host.removeEventListener('pointermove', onMove);
       host.removeEventListener('pointerleave', onLeave);

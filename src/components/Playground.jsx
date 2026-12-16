@@ -80,9 +80,13 @@ export function Playground() {
     // Lighter first load: the physics engine (matter-js) is only downloaded when the visitor
     // scrolls near the bottom of the page, a little before the footer is revealed.
     let cleanup = null, loading = false, dead = false;
-    const nearFooter = () => {
-      return box.getBoundingClientRect().top < window.innerHeight * 1.8;
+    // The footer is pinned behind the page, so its own position always looks "on screen".
+    // What matters is how far the page above it has slid away: main's bottom edge.
+    const mainBottom = () => {
+      const main = document.querySelector('main');
+      return main ? main.getBoundingClientRect().bottom : 0;
     };
+    const nearFooter = () => mainBottom() < window.innerHeight * 2.2; // about a screen before the reveal
     const maybeLoad = () => {
       if (loading || !nearFooter()) return;
       loading = true;
@@ -197,7 +201,8 @@ export function Playground() {
     let running = false;
     const check = () => {
       const r = box.getBoundingClientRect();
-      const revealed = r.top < window.innerHeight * 0.7 && r.bottom > 0;
+      // revealed once the page above has uncovered at least the top half of the shapes area
+      const revealed = mainBottom() < r.top + r.height * 0.5 && r.bottom > 0;
       if (revealed && !running) {
         running = true;
         if (!started) { started = true; buildWalls(); spawn(); }

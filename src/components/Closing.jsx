@@ -62,7 +62,7 @@ export function SiteFooter() {
         </div>
         <a href="#top" aria-label="PLEXO, back to the top" className="mt-5 sm:mt-6 mx-auto">
           {/* The PLEXO sticker, cut out from the original artwork with its solid white border */}
-          <img src="/logo-sticker.webp" alt="PLEXO" className="h-28 sm:h-32 w-auto" draggable="false" />
+          <img src="/logo-sticker.webp" alt="PLEXO" decoding="async" fetchpriority="low" className="h-28 sm:h-32 w-auto" draggable="false" />
         </a>
       </div>
     </footer>

@@ -135,10 +135,12 @@ export function CoinChip({ className = '', delay = 400 }) {
 }
 
 export function Wordmark({ className = 'h-9' }) {
+  // The torn version only shows on hover, so it's only downloaded once someone hovers (phones never do).
+  const [torn, setTorn] = useState(false);
   return (
-    <span className={`group relative inline-block align-middle ${className}`}>
-      <img src="/logo.png" alt="PLEXO" className="h-full w-auto object-contain transition-all duration-200 group-hover:opacity-0" />
-      <img src="/logo_torn.png" alt="" aria-hidden="true" className="absolute inset-0 h-full w-auto object-contain opacity-0 rotate-[-1deg] transition-all duration-200 group-hover:opacity-100 group-hover:rotate-[1.5deg] group-hover:scale-105" />
+    <span className={`group relative inline-block align-middle ${className}`} onPointerEnter={(e) => e.pointerType === 'mouse' && setTorn(true)}>
+      <img src="/logo-hero.webp" alt="PLEXO" decoding="async" className="h-full w-auto object-contain transition-all duration-200 group-hover:opacity-0" />
+      {torn && <img src="/logo-torn.webp" alt="" aria-hidden="true" decoding="async" className="absolute inset-0 h-full w-auto object-contain opacity-0 rotate-[-1deg] transition-all duration-200 group-hover:opacity-100 group-hover:rotate-[1.5deg] group-hover:scale-105" />}
     </span>
   );
 }
