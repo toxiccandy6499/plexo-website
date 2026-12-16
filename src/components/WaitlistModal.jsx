@@ -1,31 +1,20 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X, ArrowRight, Loader2, AlertCircle, Check } from 'lucide-react';
 import { gsap } from '../lib/motion';
-// Lighter first load: the Supabase code isn't part of the first page download.
-// It's fetched quietly in the background once the page has loaded and the device is idle,
-// so it's almost always ready before anyone opens the form (and again on open, just in case).
+// Sign-ups go to our own /api/join-waitlist endpoint (Vercel), which writes to the Neon database.
+// The small helper is fetched in the background once the page is idle, so it's ready before
+// anyone opens the form (and again on open, just in case).
 let apiPromise = null;
 const loadWaitlistApi = () => {
-  if (!apiPromise) apiPromise = import('../lib/supabaseClient').catch((err) => { apiPromise = null; throw err; });
+  if (!apiPromise) apiPromise = import('../lib/waitlistApi').catch((err) => { apiPromise = null; throw err; });
   return apiPromise;
 };
-// Open the connection to the waitlist server ahead of time (address lookup + secure handshake),
-// so the tap on "Get early access" only has to send the data. Re-done when the form opens,
-// because browsers drop unused warm connections after a few seconds.
-const SUPABASE_ORIGIN = (() => { try { return new URL(import.meta.env.VITE_SUPABASE_URL).origin; } catch { return null; } })();
-const warmConnection = () => {
-  if (!SUPABASE_ORIGIN || typeof document === 'undefined') return;
-  document.querySelectorAll('link[data-waitlist-warm]').forEach((l) => l.remove());
-  const link = document.createElement('link');
-  link.rel = 'preconnect';
-  link.href = SUPABASE_ORIGIN;
-  link.crossOrigin = 'anonymous';
-  link.dataset.waitlistWarm = '1';
-  document.head.appendChild(link);
-};
+// Neon sleeps when idle: wake it as soon as the form opens, so the tap on "Get early access"
+// doesn't have to wait for it.
+const warmConnection = () => { loadWaitlistApi().then((api) => api.wakeWaitlist()).catch(() => {}); };
 if (typeof window !== 'undefined') {
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
-  const prefetch = () => idle(() => { warmConnection(); loadWaitlistApi().catch(() => {}); });
+  const prefetch = () => idle(() => { loadWaitlistApi().catch(() => {}); });
   if (document.readyState === 'complete') prefetch();
   else window.addEventListener('load', prefetch, { once: true });
 }

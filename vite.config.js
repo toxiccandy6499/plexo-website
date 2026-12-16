@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /*
@@ -20,8 +20,28 @@ const shareTags = {
   },
 }
 
+/*
+ * Local preview only: run /api/join-waitlist (normally a Vercel function) inside the dev server,
+ * using DATABASE_URL from your local .env. Not part of the built site.
+ */
+const localApi = {
+  name: 'plexo-local-api',
+  apply: 'serve',
+  configureServer(server) {
+    const env = loadEnv(server.config.mode, process.cwd(), '')
+    if (env.DATABASE_URL && !process.env.DATABASE_URL) process.env.DATABASE_URL = env.DATABASE_URL
+    server.middlewares.use('/api/join-waitlist', async (req, res) => {
+      let raw = ''
+      for await (const chunk of req) raw += chunk
+      try { req.body = raw ? JSON.parse(raw) : {} } catch { req.body = {} }
+      const { default: handler } = await server.ssrLoadModule('/api/join-waitlist.js')
+      await handler(req, res)
+    })
+  },
+}
+
 export default defineConfig({
-  plugins: [react(), shareTags],
+  plugins: [react(), shareTags, localApi],
   // allowedHosts: lets phones on the same Wi-Fi open the preview by this PC's local name (e.g. NeelPeels-pc.local)
   server: { port: 3001, allowedHosts: ['.local'] }
 })

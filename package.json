@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.116.0",
+    "@neondatabase/serverless": "^1.2.2",
     "gsap": "^3.12.5",
     "lenis": "^1.1.13",
     "lucide-react": "^0.453.0",
